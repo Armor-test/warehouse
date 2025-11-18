@@ -1,0 +1,41 @@
+env:
+  DOCKER_BUILDKIT: 1
+  # Set these via agent/secret store; do not hardcode in VCS
+  JFROG_HOST: "acintegration.jfrog.io"
+  JFROG_REPO_PATH: "antho-local-docker"
+  JFROG_USERNAME: "vinayak.agrawal@armorcode.io"
+  JFROG_PASSWORD: "Gunna3-fescyz-zenreb"
+
+steps:
+  - label: "🐳 Build, Test, Push"
+    key: "build-test-push"
+    agents:
+      queue: self-hosted
+    command: |
+      set -euo pipefail
+
+      cd my-nodejs-app
+      
+      
+      echo "--- 🏗️ Build"
+      docker buildx build --push -t myapp:v1.0
+      
+      echo "--- 🧪 Quick Test"
+      docker run --rm "myapp:v1.0" echo "Container starts successfully"
+      
+      echo "--- 🔐 Login"
+      echo "${JFROG_PASSWORD}" | docker login "acintegration.jfrog.io" -u "${JFROG_USERNAME}" --password-stdin
+      
+      docker tag "myapp:v1.0" "acintegration.jfrog.io/antho-local-docker/myapp:v1.0"
+      
+      echo "--- ⬆️ Push"
+      docker push myapp:latest
+      
+      echo "✅ Pushed: acintegration.jfrog.io/antho-local-docker/myapp:v1.0
+      "
+
+steps:
+  - label: "🧩 Upload dynamic steps"
+    key: "dyn"
+    agents: { queue: self-hosted }
+    command: ".buildkite/generate-pipeline.sh"
